@@ -1,0 +1,61 @@
+<div class="container py-5" style="margin-top: 100px;" *ngIf="profile">
+  <h3 class="fw-bold mb-4 text-center">👤 Mon Profil Coach</h3>
+
+  <div class="card shadow rounded-4 p-4 mx-auto" style="max-width:600px">
+
+    <!-- PHOTO -->
+    <div class="text-center mb-4">
+      <img *ngIf="profile.photo"
+           [src]="profile.photo"
+           class="rounded-circle shadow"
+           style="width:140px; height:140px; object-fit:cover;">
+      <div *ngIf="!profile.photo" class="text-muted fst-italic">
+        Aucune photo de profil
+      </div>
+      <input type="file" class="form-control mt-3" (change)="onPhotoSelected($event)">
+    </div>
+
+    <!-- Infos personnelles -->
+    <h5 class="fw-bold">Informations personnelles</h5>
+    <input class="form-control my-2"
+           [(ngModel)]="profile.first_name"
+           (ngModelChange)="triggerAutoSave()"
+           placeholder="Prénom">
+    <input class="form-control my-2"
+           [(ngModel)]="profile.last_name"
+           (ngModelChange)="triggerAutoSave()"
+           placeholder="Nom">
+    <input class="form-control my-2"
+           [(ngModel)]="profile.email"
+           (ngModelChange)="triggerAutoSave()"
+           placeholder="Email">
+
+    <!-- Infos professionnelles -->
+    <h5 class="fw-bold mt-4">Détails professionnels</h5>
+    <input class="form-control my-2"
+           [(ngModel)]="profile.specialite"
+           (ngModelChange)="triggerAutoSave()"
+           placeholder="Spécialité">
+    <input class="form-control my-2"
+           type="number"
+           [(ngModel)]="profile.experience"
+           (ngModelChange)="triggerAutoSave()"
+           placeholder="Expérience (années)">
+
+    <!-- Feedback auto-save -->
+    <div class="text-end small mt-2">
+      <span *ngIf="isSaving" class="text-secondary">⏳ Sauvegarde...</span>
+      <span *ngIf="isSaved" class="text-success fw-bold">✔ Enregistré</span>
+    </div>
+
+    <!-- Bouton de sauvegarde -->
+    <button class="btn btn-primary mt-3 w-100 rounded-pill shadow-sm"
+            (click)="saveChanges(true)">
+      💾 Enregistrer les modifications
+    </button>
+  </div>
+</div>
+
+<div *ngIf="!profile" class="text-center text-muted mt-5">
+  Chargement du profil...
+</div>

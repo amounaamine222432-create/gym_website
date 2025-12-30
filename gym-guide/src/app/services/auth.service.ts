@@ -40,6 +40,8 @@ export class AuthService {
     localStorage.removeItem('access');
     localStorage.removeItem('refresh');
     localStorage.removeItem('user');
+    localStorage.removeItem('role'); 
+    localStorage.removeItem('user_status');
   }
 
   getToken() {
@@ -63,5 +65,15 @@ export class AuthService {
     token ? { Authorization: `Bearer ${token}` } : {}
   );
 }
+// ----------------------------------------------------- 
+// 📡 STATUS UTILISATEUR (rôle, profil, etc.) 
+// ----------------------------------------------------- 
+getStatus(): Observable<any> { 
+  return this.http.get(`${this.baseUrl}/user/status/`, { 
+    headers: this.getAuthHeaders() 
+  }); 
+}
+
+
 
 }

@@ -13,10 +13,11 @@ from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
 from django.contrib.auth import get_user_model
-from .serializers import ReviewSerializer, GeneralFeedbackSerializer
+from .serializers import ReviewSerializer, GeneralFeedbackSerializer, CoachSerializer
 from .models import Review, GeneralFeedback, Cours, AIVideoCache
 from .ai.video_generator import generate_ai_videos
-
+from django.http import JsonResponse
+from django.db.models import Avg, Count
 
 import stripe
 from django.http import HttpResponse
@@ -129,11 +130,16 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         refresh = self.get_token(user)
         profile = Profile.objects.get(user=user)
-
+        role = None
+        if Adherent.objects.filter(user=user).exists():
+            role = "adherent"
+        elif Coach.objects.filter(user=user).exists():
+            role = "coach"
         # --- Construction réponse complète ---
         data = {
             "refresh": str(refresh),
             "access": str(refresh.access_token),
+            "id": user.id, # ➕ Ajout du champ id
             "username": user.username,
             "email": user.email,
             "first_name": profile.first_name,
@@ -143,8 +149,15 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
                 if profile.photo else None
             ),
             "is_profile_completed": profile.is_profile_completed,
+            "role": role, # ➕ Nouveau champ
         }
-
+                # ➕ Ajout spécialité et photo coach si rôle = coach
+        if role == "coach":
+            coach = Coach.objects.filter(user=user).first()
+            if coach:
+                data["specialite"] = coach.specialite
+                data["experience"] = coach.experience
+                
         return data
 
 
@@ -167,8 +180,10 @@ def full_profile(request):
         defaults={"first_name": "", "last_name": "", "age": 0, "sex": "Homme"}
     )
 
-    adherent, _ = Adherent.objects.get_or_create(user=user)
-
+    # ✅ On récupère l'adhérent s'il existe (comme avant) 
+    adherent = Adherent.objects.filter(user=user).first()
+    # ✅ NOUVEAU : on récupère aussi le coach s'il existe 
+    coach = Coach.objects.filter(user=user).first()
     data = {
         "id": user.id,
         "email": user.email,
@@ -182,16 +197,27 @@ def full_profile(request):
         # ✅ ON MET UNE SEULE VERSION DE LA PHOTO
         "photo": request.build_absolute_uri(profile.photo.url) if profile.photo else None,
 
-        "date_naissance": adherent.date_naissance,
-        "telephone": adherent.telephone,
-        "poids": adherent.poids,
-        "taille": adherent.taille,
-        "objectif": adherent.objectif,
-        "niveau": adherent.niveau,
-        "frequence_entrainement": adherent.frequence_entrainement,
-
         "is_profile_completed": profile.is_profile_completed,
     }
+    if adherent: 
+        data.update({ 
+            "role": "adherent", # ➕ Ajout du rôle 
+            "date_naissance": adherent.date_naissance, 
+            "telephone": adherent.telephone,
+            "poids": adherent.poids, 
+            "taille": adherent.taille, 
+            "objectif": adherent.objectif, 
+            "niveau": adherent.niveau, 
+            
+            "frequence_entrainement": adherent.frequence_entrainement, 
+        })
+    if coach: 
+        data.update({ 
+            "role": "coach", # ➕ Ajout du rôle 
+            "specialite": coach.specialite, 
+            "experience": coach.experience, 
+            "start_shift_day": coach.start_shift_day, 
+        })
 
     return Response(data)
 @api_view(['GET'])
@@ -211,6 +237,18 @@ def user_status(request):
         "adherent_completed": is_adherent_ok
     })
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def coach_me(request):
+    """
+    Retourne les infos du coach lié à l'utilisateur connecté.
+    """
+    try:
+        coach = Coach.objects.select_related("user").get(user=request.user)
+        serializer = CoachSerializer(coach)
+        return Response(serializer.data)
+    except Coach.DoesNotExist:
+        return Response({"error": "Coach not found"}, status=404)
 
 
 # ---------------------------------------------------------
@@ -312,6 +350,108 @@ def update_full_profile(request):
         "photo_url": request.build_absolute_uri(profile.photo.url) if profile.photo else None,
         "is_profile_completed": is_complete
     }, status=200)
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def update_coach_profile(request):
+    user = request.user
+    profile = Profile.objects.get(user=user)
+    coach = Coach.objects.filter(user=user).first()
+    if not coach:
+        return Response({"error": "Coach introuvable"}, status=404)
+
+    # USER
+    if "email" in request.data:
+        user.email = request.data["email"].strip()
+    user.save()
+
+    # PROFILE
+    profile.first_name = request.data.get("first_name", profile.first_name).strip()
+    profile.last_name = request.data.get("last_name", profile.last_name).strip()
+    if "photo" in request.FILES:
+        profile.photo = request.FILES["photo"]
+    profile.save()
+
+    # COACH
+    coach.specialite = request.data.get("specialite", coach.specialite)
+    try:
+        coach.experience = int(request.data.get("experience", coach.experience))
+    except:
+        pass
+    if "photo" in request.FILES:
+        coach.photo = request.FILES["photo"]
+    coach.save()
+
+    return Response({
+        "message": "Profil coach mis à jour",
+        "photo_url": request.build_absolute_uri(profile.photo.url) if profile.photo else None,
+        "specialite": coach.specialite,
+        "experience": coach.experience
+    }, status=200)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def coach_seances(request, coach_id):
+    seances = Seance.objects.filter(coach_id=coach_id).order_by("date_seance", "heure_debut")
+    data = [
+        {
+            "id": s.id,
+            "date_seance": s.date_seance,
+            "heure_debut": s.heure_debut,
+            "heure_fin": s.heure_fin,
+            "salle": s.salle,
+            "statut": s.statut,
+            "coach_id": s.coach_id,
+            "cours_id": s.cours_id,
+        }
+        for s in seances
+    ]
+    return Response(data)
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def cancel_seance(request, id):
+    try:
+        seance = Seance.objects.get(id=id)
+        seance.statut = "Annulée"
+        seance.save()
+        return Response({"message": "Séance annulée avec succès"})
+    except Seance.DoesNotExist:
+        return Response({"error": "Séance introuvable"}, status=404)
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def coach_feedbacks(request, coach_id: int):
+    # Optionnel: verrouiller l’accès aux feedbacks d’un autre coach
+    # if hasattr(request.user, 'coach') and request.user.coach.id != coach_id:
+    #     return Response({"error": "Non autorisé."}, status=403)
+
+    qs = Review.objects.filter(coach_id=coach_id).order_by('-created_at')
+    metrics = qs.aggregate(
+        average_rating=Avg('rating'),
+        total_feedbacks=Count('id')
+    )
+
+    return Response({
+        "coach_id": coach_id,
+        "average_rating": round(metrics['average_rating'] or 0, 1),
+        "total_feedbacks": metrics['total_feedbacks'],
+        "feedbacks": ReviewSerializer(qs, many=True).data
+    })
+# views.py
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+from .models import Coach  # Assumé: Coach a un champ user (FK vers User)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_coach_id(request, user_id: int):
+    try:
+        coach = Coach.objects.filter(user_id=user_id).only('id').first()
+        if not coach:
+            return Response({"error": "Coach not found for this user_id"}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"coach_id": coach.id}, status=status.HTTP_200_OK)
+    except Exception as e:
+        return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['GET'])
 def get_cours(request):
@@ -1030,3 +1170,42 @@ def get_course_videos_ai(request, cours_id):
 
     print("✔ Retour API réussi (200 OK)")
     return Response(cache.videos, status=200)
+@api_view(['GET']) 
+def get_profile_by_user_id(request, user_id): 
+    try: 
+        profile = Profile.objects.get(user__id=user_id) 
+        data = { "id": profile.id, 
+                "first_name": profile.first_name, 
+                "last_name": profile.last_name, 
+                "age": profile.age, 
+                "sex": profile.sex, 
+                "photo": request.build_absolute_uri(profile.photo.url) if profile.photo else None, 
+                "user_id": profile.user.id, "is_profile_completed": profile.is_profile_completed, 
+                } 
+        return JsonResponse(data) 
+    except Profile.DoesNotExist: 
+        return JsonResponse({"error": "Profil introuvable"}, status=404)
+# ---------------------------------------------------------
+# 5️⃣ ENDPOINT USER /me
+# ---------------------------------------------------------
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def user_me(request):
+    user = request.user
+
+    # ✅ Déterminer le rôle
+    role = None
+    if Adherent.objects.filter(user=user).exists():
+        role = "adherent"
+    elif Coach.objects.filter(user=user).exists():
+        role = "coach"
+
+    # ✅ Réponse simple
+    data = {
+        "username": user.username,
+        "email": user.email,
+        "role": role,
+    }
+
+    return Response(data)
+

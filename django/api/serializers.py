@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import Seance
 from .models import Review, GeneralFeedback
 from django.contrib.auth import get_user_model
+from .models import Coach
 
 User = get_user_model()
 
@@ -32,14 +33,23 @@ class SeancesByCoach(generics.ListAPIView):
 #  SERIALIZER AVIS COURS + COACH
 # ===========================
 class ReviewSerializer(serializers.ModelSerializer):
+    # Champs dérivés pour affichage lisible
+    user_username = serializers.CharField(source="user.username", read_only=True)
+    cours_titre = serializers.CharField(source="cours.titre", read_only=True)
+    coach_nom = serializers.CharField(source="coach.nom", read_only=True)
+    coach_prenom = serializers.CharField(source="coach.prenom", read_only=True)
 
     class Meta:
         model = Review
         fields = [
             'id',
-            'user',
-            'cours',
-            'coach',
+            'user',           # id utilisateur
+            'user_username',  # username pour UI
+            'cours',          # id cours
+            'cours_titre',    # titre du cours
+            'coach',          # id coach
+            'coach_nom',      # nom du coach
+            'coach_prenom',   # prénom du coach
             'rating',
             'comment',
             'month',
@@ -47,7 +57,6 @@ class ReviewSerializer(serializers.ModelSerializer):
             'updated_at'
         ]
         read_only_fields = ('created_at', 'updated_at')
-
 
 # ===========================
 #  SERIALIZER AVIS GÉNÉRAL
@@ -66,3 +75,11 @@ class GeneralFeedbackSerializer(serializers.ModelSerializer):
             'ambiance',
             'comment'
         ]
+class CoachSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    email = serializers.EmailField(source="user.email", read_only=True)
+    
+    
+    class Meta:
+        model = Coach
+        fields = ["id", "username", "email", "specialite", "experience", "photo"]

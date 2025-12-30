@@ -1,0 +1,164 @@
+<div class="container py-5">
+
+    <div class="p-5 mb-5 rounded-4 shadow-lg position-relative overflow-hidden"
+        style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); min-height: 220px;">
+        <div class="row align-items-center h-100 position-relative z-1">
+            <div class="col-md-7">
+                <h2 class="fw-bold display-5 text-white mb-2">Bienvenue, Coach {{ user?.username }} 👋</h2>
+                <p class="lead text-white opacity-75 fw-medium mb-0">Prêt à transformer des vies aujourd'hui ? Voici l'état de votre activité.</p>
+            </div>
+
+            <div class="col-md-5 d-none d-md-block">
+                <div class="text-center text-white w-100">
+                    <div class="bg-white bg-opacity-10 border border-white border-opacity-25 rounded-4 p-3 mx-auto"
+                        style="max-width: 200px; backdrop-filter: blur(10px);">
+                        <p class="small text-uppercase opacity-75 mb-1" style="letter-spacing: 1px;">Statut</p>
+                        <h4 class="fw-bold mb-0 text-info">Actif</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm mb-4 rounded-4 overflow-hidden">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <a routerLink="/coach/profile" class="text-decoration-none text-dark fw-bold h5 m-0 d-inline-flex align-items-center">
+                        <i class="bi bi-person-badge me-2 text-primary"></i>Profil Professionnel
+                    </a>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <div class="row align-items-center">
+                        <div class="col-sm-6 mb-3 mb-sm-0">
+                            <p class="mb-1 text-muted small text-uppercase fw-bold">Nom d'utilisateur</p>
+                            <p class="fw-bold h5 text-dark mb-0">{{ user?.username }}</p>
+                        </div>
+                        <div class="col-sm-6">
+                            <p class="mb-1 text-muted small text-uppercase fw-bold">Spécialité Expertise</p>
+                            <span class="badge rounded-pill px-3 py-2" style="background-color: #eef2ff; color: #4e73df;">
+                                <i class="bi bi-star-fill me-1 small"></i> {{ user?.specialite }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm rounded-4 text-center border-bottom border-primary border-4 h-100 py-2">
+                        <div class="card-body">
+                            <div class="text-primary mb-2"><i class="bi bi-people h4"></i></div>
+                            <h3 class="fw-bold mb-0 text-dark">25</h3>
+                            <small class="text-muted fw-medium">Adhérents</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm rounded-4 text-center border-bottom border-success border-4 h-100 py-2">
+                        <div class="card-body">
+                            <div class="text-success mb-2"><i class="bi bi-calendar-check h4"></i></div>
+                            <h3 class="fw-bold mb-0 text-dark">12</h3>
+                            <small class="text-muted fw-medium">Séances/sem</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm rounded-4 text-center border-bottom border-warning border-4 h-100 py-2">
+                        <div class="card-body">
+                            <div class="text-warning mb-2"><i class="bi bi-hand-thumbs-up h4"></i></div>
+                            <h3 class="fw-bold mb-0 text-dark">4.5</h3>
+                            <small class="text-muted fw-medium">Note Globale</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="card border-0 shadow-sm rounded-4 text-center border-bottom border-danger border-4 h-100 py-2">
+                        <div class="card-body">
+                            <div class="text-danger mb-2"><i class="bi bi-currency-exchange h4"></i></div>
+                            <h3 class="fw-bold mb-0 text-dark">850</h3>
+                            <small class="text-muted fw-medium">Revenus (DT)</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="planning" class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+
+                <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold m-0 text-dark">Planning de la Semaine</h5>
+                    <button (click)="toggleSessions()" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                        {{ showAllSessions ? 'Réduire' : 'Tout voir' }}
+                    </button>
+                </div>
+                <div class="card-body px-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light text-muted small text-uppercase">
+                                <tr>
+                                    <th class="ps-4 border-0">Jour</th>
+                                    <th class="border-0">Heure</th>
+                                    <th class="border-0">Type</th>
+                                    <th class="border-0 text-end pe-4">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr *ngFor="let s of (showAllSessions ? sessions : (sessions | slice:0:2))">
+                                    <td class="ps-4 fw-bold">{{ s.jour }}</td>
+                                    <td class="text-muted">{{ s.heure }}</td>
+                                    <td>
+                                        <span class="fw-medium text-dark">{{ user?.specialite }}</span> {{ s.niveau }}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <span class="badge bg-success-subtle text-success border border-success px-3">
+                                            {{ s.statut }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div> <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4 text-dark">Derniers Avis</h5>
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center"
+                                style="width: 45px; height: 45px;">A</div>
+                        </div>
+                        <div class="ms-3 border-bottom pb-2 w-100">
+                            <h6 class="mb-0 fw-bold">Ali</h6>
+                            <p class="text-muted small mb-0">"Séances très bien organisées."</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle bg-info-subtle text-info fw-bold d-flex align-items-center justify-content-center"
+                                style="width: 45px; height: 45px;">S</div>
+                        </div>
+                        <div class="ms-3 w-100">
+                            <h6 class="mb-0 fw-bold">Sara</h6>
+                            <p class="text-muted small mb-0">"Coach motivant et attentif."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 bg-dark rounded-4 shadow-sm text-white mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Accès Rapide</h5>
+                    <div class="d-grid gap-3">
+                        <a routerLink="/coach/seances" class="btn btn-outline-light btn-sm rounded-pill text-start py-2 ps-3">
+                            <i class="bi bi-list-stars me-2"></i>Mes séances
+                        </a>
+                        <a routerLink="/coach/feedbacks" class="btn btn-outline-light btn-sm rounded-pill text-start py-2 ps-3">
+                            <i class="bi bi-chat-left-quote me-2"></i>Avis clients
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div> </div> </div> ```
