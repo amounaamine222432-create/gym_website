@@ -87,3 +87,7 @@ export interface Tarif{ id:number; title:string; price:number; features:string[]
 export interface Review{ id:number; name:string; comment:string; rating:number; }
 export interface Message{ name:string; email:string; subject:string; content:string; }
 
+export interface UserStatus {
+  role: 'coach' | 'adherent';
+  is_profile_completed?: boolean;
+}

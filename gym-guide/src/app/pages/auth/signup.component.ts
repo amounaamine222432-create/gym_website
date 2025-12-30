@@ -42,6 +42,16 @@ import { ApiService } from '../../services/api.service';
           <label>Email</label>
           <input type="email" name="email" class="form-control" ngModel required>
         </div>
+        
+        <!-- ✅ AJOUT: choix du rôle -->
+        <div class="mb-3">
+          <label>Rôle</label>
+          <select name="role" class="form-control" ngModel required>
+            <option value="adherent">Adhérent</option>
+            <option value="coach">Coach</option>
+          </select>
+        </div>
+
 
         <div class="mb-3">
           <label>Pseudo</label>
@@ -114,6 +124,8 @@ export class SignupComponent {
     formData.append('last_name', f.value.last_name);
     formData.append('age', String(f.value.age)); // Toujours string
     formData.append('sex', f.value.sex);
+    // ✅ AJOUT: rôle envoyé au backend
+    formData.append('role', f.value.role);
 
     if (this.selectedFile) {
       formData.append('photo', this.selectedFile);

@@ -118,6 +118,12 @@ export const routes: Routes = [
   path: 'cours/:id/videos',
   loadComponent: () => import('./videos/videos.component').then(m => m.VideosComponent)
 },
+// ============================ 
+// // MODULE COACH (lazy loading) 
+// // ============================ 
+{ path: 'coach', // 👉 Lazy loading : Angular ne charge CoachModule que si on va sur /coach 
+loadChildren: () => import('./coach/coach.module').then(m => m.CoachModule) 
+},
 
 
 

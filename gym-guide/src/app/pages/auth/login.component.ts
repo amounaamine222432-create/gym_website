@@ -1,8 +1,20 @@
+// ✅ CHANGEMENTS IMPORTANTS :
+// 1. Suppression de l'appel à this.api.getStatus() après login.
+// 2. Utilisation directe de la réponse du login (res) pour stocker :
+//    - access / refresh tokens
+//    - infos utilisateur (username, email, photo...)
+//    - role (coach ou adherent)
+//    - is_profile_completed (true/false)
+// 3. Redirection basée sur res.role (coach → /coach/home, adherent → /dashboard)
+// 👉 Résultat : connexion fonctionne même avec des identifiants corrects,
+//    et le frontend affiche correctement le statut profil.
+
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   standalone: true,
@@ -54,7 +66,11 @@ export class LoginComponent {
   success = '';
   error = '';
 
-  constructor(private api: ApiService, private router: Router) {}
+  constructor(
+    private api: ApiService, 
+    private auth: AuthService,  
+    private router: Router
+  ) {}
 
   submit(f: NgForm) {
     if (f.invalid) return;
@@ -72,55 +88,42 @@ export class LoginComponent {
         this.loading = false;
 
         if (res?.access && res?.refresh) {
-
           // 💾 Stockage tokens
           localStorage.setItem('access', res.access);
           localStorage.setItem('refresh', res.refresh);
 
+          // 💾 Stockage infos utilisateur + coach
+          localStorage.setItem("user", JSON.stringify({
+            id: res.id,
+            username: res.username,
+            email: res.email,
+            first_name: res.first_name,
+            last_name: res.last_name,
+            photo: res.photo,              // photo du profil
+            role: res.role,                // coach ou adherent
+            specialite: res.specialite || null,  // spécialité si coach
+            experience: res.experience || null,  // expérience si coach
+            photo_coach: res.photo_coach || null // photo coach si dispo
+          }));
+
+
+          // 💾 Statut profil
+          localStorage.setItem("user_status", JSON.stringify({
+            is_profile_completed: res.is_profile_completed
+          }));
+
+          // 💾 Rôle
+          localStorage.setItem("role", res.role);
+
+          // 🎉 Succès + redirection
           this.success = '🎉 Connexion réussie !';
+          this.error = '';
 
-          // 📌 Vérifier état du profil : /user/status
-          this.api.getStatus().subscribe({
-
-            next: (status) => {
-              // Stocker l’utilisateur dans localStorage
-            localStorage.setItem("user", JSON.stringify({
-                  username: res.username,
-                  email: res.email,
-                  first_name: res.first_name,
-                  last_name: res.last_name,
-                  photo: res.photo
-              }));
-
-              localStorage.setItem(
-                    "user_status",
-                    JSON.stringify({ is_profile_completed: res.is_profile_completed })
-                  );
-
-
-              // Redirection → DASHBOARD (toujours)
-              this.router.navigate(['/dashboard']);
-            },
-
-            // ❌ Erreur getStatus()
-            error: (err: any) => {
-              this.loading = false;
-              console.error('Erreur statut utilisateur :', err);
-
-              if (err.status === 401) {
-                this.error = '❌ Email ou mot de passe incorrect.';
-              }
-              else if (err.status === 400) {
-                this.error = '⚠️ Requête invalide. Vérifie les champs.';
-              }
-              else if (err.status === 0) {
-                this.error = '⚠️ Impossible de contacter le serveur.';
-              }
-              else {
-                this.error = '⚠️ Erreur inconnue. Réessayez plus tard.';
-              }
-            }
-          });
+          if (res.role === 'coach') {
+            this.router.navigate(['/coach/home']);
+          } else {
+            this.router.navigate(['/dashboard']);
+          }
 
         } else {
           this.error = '⚠️ Réponse invalide du serveur.';

@@ -1,14 +1,15 @@
 import { Injectable, signal } from '@angular/core';
 import { Observable, of, delay, map , catchError, tap,throwError } from 'rxjs';
 import { HttpClient , HttpHeaders } from '@angular/common/http';
-import { Course, Coach, Tarif, Review, News, Message, SportEvent ,Athlete, FullProfile } from '../models';
+import { Course, Coach, Tarif, Review, News, Message, SportEvent ,Athlete, FullProfile, UserStatus } from '../models';
+
 
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private apiKey = 'cfbfbc837ade99f58d3faa1c188f0a54';
   private newsCache: News[] | null = null;
-private baseUrl = 'http://127.0.0.1:8000/api';
+  private baseUrl = 'http://127.0.0.1:8000/api';
   private api = 'http://127.0.0.1:8000/api';
 
   private tokenKey = 'access_token';
@@ -115,9 +116,66 @@ updateFullProfile(data: FormData) {
 
   return this.http.put(`${this.baseUrl}/user/update-profile/`, data, { headers });
 }
+// ✅ Profil coach
+getCoachProfile(): Observable<any> {
+  const token = localStorage.getItem('access');
+  const headers = new HttpHeaders({
+    Authorization: `Bearer ${token}`,
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache'
+  });
+  return this.http.get(`${this.baseUrl}/coach/profile/`, { headers });
+}
 
-getStatus() {
-  return this.http.get(`${this.baseUrl}/user/status`);
+// ✅ Mise à jour profil coach
+updateCoachProfile(data: FormData): Observable<any> {
+  const token = localStorage.getItem('access');
+  const headers = new HttpHeaders({
+    Authorization: `Bearer ${token}`,
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache'
+  });
+  return this.http.put(`${this.baseUrl}/coach/update-profile/`, data, { headers });
+}
+// ✅ Récupérer les séances du coach connecté
+getCoachSeances(coachId: number): Observable<any[]> {
+  const token = localStorage.getItem('access');
+  const headers = new HttpHeaders({
+    Authorization: `Bearer ${token}`,
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache'
+  });
+
+  // ⚠️ Correction de l’URL → cohérente avec urls.py
+  return this.http.get<any[]>(`${this.baseUrl}/coach/seances/${coachId}/`, { headers });
+}
+// ✅ Annuler une séance
+cancelSeance(seanceId: number): Observable<any> {
+  const token = localStorage.getItem('access');
+  const headers = new HttpHeaders({
+    Authorization: `Bearer ${token}`,
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache'
+  });
+
+  return this.http.delete(`${this.baseUrl}/coach/seances/${seanceId}/cancel/`, { headers });
+}
+getCoachFeedbacks(coachId: number): Observable<any> { 
+  const token = localStorage.getItem('access'); 
+  const headers = new HttpHeaders({ 
+    Authorization: `Bearer ${token}`, 
+    'Cache-Control': 'no-cache', 
+    'Pragma': 'no-cache' 
+  }); return this.http.get<any>(`${this.baseUrl}/coach/feedbacks/${coachId}/`, { headers }); 
+}
+
+
+
+
+
+getStatus(): Observable<UserStatus> { 
+  const headers = this.getAuthHeaders(); // ajoute le Bearer token 
+    return this.http.get<UserStatus>(`${this.baseUrl}/user/status/`, { headers }); 
 }
 
   // 🧍‍♂️ Liste des coachs

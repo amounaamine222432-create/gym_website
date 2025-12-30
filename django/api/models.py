@@ -109,11 +109,14 @@ class CoursParticipation(models.Model):
 #  COACH
 # ===========================
 class Coach(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="coach", null=True, blank=True)
+
+    # 🔗 Nouveau champ : relie chaque Coach à un User.
     nom = models.CharField(max_length=100)
     prenom = models.CharField(max_length=100)
     specialite = models.CharField(max_length=50)
     experience = models.IntegerField()  # en années
-    photo = models.CharField(max_length=255)
+    photo = models.ImageField(upload_to='coachs/', null=True, blank=True) # ✅ changer en ImageField
     start_shift_day = models.IntegerField(default=1)  # Jour départ (1-6)
 
     def __str__(self):
@@ -124,6 +127,7 @@ class Coach(models.Model):
 #  SEANCES
 # ===========================
 class Seance(models.Model):
+    
     cours = models.ForeignKey(Cours, on_delete=models.CASCADE)
     coach = models.ForeignKey(Coach, on_delete=models.SET_NULL, null=True)
     date_seance = models.DateField()

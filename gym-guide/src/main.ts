@@ -15,4 +15,3 @@ AOS.init({
 // Lancement de l’application Angular
 bootstrapApplication(AppComponent, appConfig)
   .catch((err) => console.error(err));
-
